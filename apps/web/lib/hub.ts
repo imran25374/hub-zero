@@ -8,7 +8,15 @@ export const HUB_USERNAME = "imran";
 
 export type HubLink = Tables<"links">;
 export type ProfileEntry = Tables<"profile_entries">;
-export type HubSection = Tables<"sections"> & { links: HubLink[]; profile_entries: ProfileEntry[] };
+/**
+ * links: the section's items. options: links with a parent_id, i.e. extra
+ * buttons on one of those items (Kindle beside Paperback); see optionsFor().
+ */
+export type HubSection = Tables<"sections"> & {
+  links: HubLink[];
+  options: HubLink[];
+  profile_entries: ProfileEntry[];
+};
 export type Hub = Tables<"hubs"> & { sections: HubSection[] };
 
 const byOrder = (a: { order_index: number }, b: { order_index: number }) =>
@@ -46,11 +54,15 @@ export async function getHub(): Promise<Hub | null> {
       ...data,
       sections: [...data.sections]
         .sort(byOrder)
-        .map((section) => ({
-          ...section,
-          links: [...section.links].sort(byOrder),
-          profile_entries: [...section.profile_entries].sort(byOrder),
-        })),
+        .map((section) => {
+          const links = [...section.links].sort(byOrder);
+          return {
+            ...section,
+            links: links.filter((link) => !link.parent_id),
+            options: links.filter((link) => link.parent_id),
+            profile_entries: [...section.profile_entries].sort(byOrder),
+          };
+        }),
     };
   } catch (error) {
     console.error("getHub:", error instanceof Error ? error.message : error);
@@ -64,14 +76,22 @@ export function findSection(hub: Hub | null, slug: string): HubSection | undefin
 
 export function findLink(hub: Hub | null, id: string): HubLink | undefined {
   for (const section of hub?.sections ?? []) {
-    const link = section.links.find((candidate) => candidate.id === id);
+    const link = [...section.links, ...section.options].find((candidate) => candidate.id === id);
     if (link) return link;
   }
   return undefined;
 }
 
 /**
- * Tag on a link that belongs in a section's gift panel (Books: "give the series"
+ * The extra buttons for an item, in order: links whose parent_id is the item
+ * (e.g. Kindle beside Paperback). Only the Books layout shows them for now.
+ */
+export function optionsFor(section: HubSection, link: HubLink): HubLink[] {
+  return section.options.filter((option) => option.parent_id === link.id);
+}
+
+/**
+ * Tag on a link that belongs in a section's gift panel (Books: "gift the trilogy"
  * and the printable gift card) rather than in its list. Unpublish the links to
  * take the panel down after the season.
  */

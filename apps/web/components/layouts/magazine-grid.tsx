@@ -1,7 +1,7 @@
 import Image from "next/image";
 
-import { LinkAction } from "@/components/link-action";
-import { groupLinks, isGift, paragraphs, type HubLink, type HubSection } from "@/lib/hub";
+import { LinkAction, LinkActions } from "@/components/link-action";
+import { groupLinks, isGift, optionsFor, paragraphs, type HubLink, type HubSection } from "@/lib/hub";
 
 /**
  * Magazine Grid's own page: one row per item, cover on the left, under the
@@ -9,6 +9,8 @@ import { groupLinks, isGift, paragraphs, type HubLink, type HubSection } from "@
  * A link's anchor becomes its row's id, so /books#before-us lands on that book
  * (pins and posts use it) and the row is tinted while it is the URL's target.
  * Links tagged "gift" are not rows: they make the gift panel above the list.
+ * A link's options (links with its id as parent_id) are extra buttons on its
+ * row: Paperback, then Kindle.
  */
 export function MagazineGrid({ section }: { section: HubSection }) {
   const body = paragraphs(section.body);
@@ -22,7 +24,7 @@ export function MagazineGrid({ section }: { section: HubSection }) {
           {paragraph}
         </p>
       ))}
-      {gifts.length > 0 && <GiftPanel gifts={gifts} items={items} spaced={body.length > 0} />}
+      {gifts.length > 0 && <GiftPanel section={section} gifts={gifts} items={items} spaced={body.length > 0} />}
       {groupLinks(items).map((group, index) => (
         <section
           key={group.label ?? index}
@@ -33,7 +35,7 @@ export function MagazineGrid({ section }: { section: HubSection }) {
           <ul className={`divide-y divide-border border-y border-border ${group.label ? "mt-5" : ""}`}>
             {group.links.map((link) => (
               <li key={link.id} id={link.anchor ?? undefined} className="scroll-mt-24 target:rounded-[3px] target:bg-secondary target:outline target:outline-8 target:outline-secondary">
-                <BookRow link={link} />
+                <BookRow link={link} options={optionsFor(section, link)} />
               </li>
             ))}
           </ul>
@@ -45,11 +47,22 @@ export function MagazineGrid({ section }: { section: HubSection }) {
 
 /**
  * The gift panel: the first gift link's title, line and text, the covers of the
- * books in its group (fanned), and a button for each gift link: the first solid
- * (e.g. all three paperbacks to the Amazon cart), the rest outlined (e.g. the
- * printable gift card). Its anchor (e.g. /books#gift) lands on the panel.
+ * books in its group (fanned), the first gift link's buttons (e.g. all three
+ * paperbacks to the Amazon cart, then all three on Kindle), and below them each
+ * other gift link with its text and an outlined button (e.g. the printable gift
+ * card). Its anchor (e.g. /books#gift) lands on the panel.
  */
-function GiftPanel({ gifts, items, spaced }: { gifts: HubLink[]; items: HubLink[]; spaced: boolean }) {
+function GiftPanel({
+  section,
+  gifts,
+  items,
+  spaced,
+}: {
+  section: HubSection;
+  gifts: HubLink[];
+  items: HubLink[];
+  spaced: boolean;
+}) {
   const [lead, ...more] = gifts;
   const covers = items.filter((link) => link.group_label === lead.group_label && link.image_url).slice(0, 4);
   return (
@@ -92,7 +105,7 @@ function GiftPanel({ gifts, items, spaced }: { gifts: HubLink[]; items: HubLink[
           {lead.subtitle && <p className="font-serif text-lg leading-snug text-muted-foreground italic">{lead.subtitle}</p>}
           {lead.description && <p className="mt-1.5 max-w-[60ch] text-base leading-relaxed sm:text-[1.0625rem]">{lead.description}</p>}
           <div className="mt-3 flex flex-col gap-4">
-            <LinkAction link={lead} />
+            <LinkActions link={lead} options={optionsFor(section, lead)} />
             {more.map((link) => (
               <div key={link.id} id={link.anchor ?? undefined} className="flex flex-col gap-2 border-t border-border pt-4">
                 {link.description && <p className="max-w-[60ch] text-[0.9375rem] leading-relaxed text-muted-foreground">{link.description}</p>}
@@ -106,8 +119,8 @@ function GiftPanel({ gifts, items, spaced }: { gifts: HubLink[]; items: HubLink[
   );
 }
 
-/** A row on the Books page. */
-function BookRow({ link }: { link: HubLink }) {
+/** A row on the Books page, with a button per format (Paperback, Kindle). */
+function BookRow({ link, options }: { link: HubLink; options: HubLink[] }) {
   return (
     <article className="grid gap-x-8 gap-y-5 py-8 sm:grid-cols-[minmax(0,3fr)_minmax(0,9fr)]">
       <Cover link={link} sizes="(min-width: 1152px) 270px, (min-width: 640px) 24vw, 180px" className="max-w-[180px] sm:max-w-none" />
@@ -116,7 +129,7 @@ function BookRow({ link }: { link: HubLink }) {
         {link.subtitle && <p className="font-serif text-lg leading-snug text-muted-foreground italic">{link.subtitle}</p>}
         {link.description && <p className="mt-1.5 max-w-[66ch] text-base leading-relaxed sm:text-[1.0625rem]">{link.description}</p>}
         <div className="mt-2.5">
-          <LinkAction link={link} />
+          <LinkActions link={link} options={options} />
         </div>
       </div>
     </article>

@@ -196,6 +196,8 @@ export type Database = {
           url: string;
           image_url: string | null;
           anchor: string | null;
+          parent_id: string | null;
+          cta_label: string | null;
           description: string | null;
           tags: string[];
           is_affiliate: boolean;
@@ -215,6 +217,8 @@ export type Database = {
           url: string;
           image_url?: string | null;
           anchor?: string | null;
+          parent_id?: string | null;
+          cta_label?: string | null;
           description?: string | null;
           tags?: string[];
           is_affiliate?: boolean;
@@ -234,6 +238,8 @@ export type Database = {
           url?: string;
           image_url?: string | null;
           anchor?: string | null;
+          parent_id?: string | null;
+          cta_label?: string | null;
           description?: string | null;
           tags?: string[];
           is_affiliate?: boolean;
@@ -246,6 +252,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "links_parent_id_fkey";
+            columns: ["parent_id"];
+            isOneToOne: false;
+            referencedRelation: "links";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "links_section_id_fkey";
             columns: ["section_id"];
