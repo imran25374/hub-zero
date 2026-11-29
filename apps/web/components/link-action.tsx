@@ -41,7 +41,7 @@ function ActionButton({ link, compact, variant }: { link: HubLink; compact: bool
       href={`/go/${link.id}`}
       target="_blank"
       rel={link.is_affiliate ? "sponsored noopener" : "noopener"}
-      className={`inline-flex items-center rounded-[3px] font-semibold transition-colors ${look} ${
+      className={`inline-flex items-center rounded-[3px] py-2 leading-snug font-semibold transition-colors ${look} ${
         compact ? "min-h-10 px-4 text-[0.8125rem]" : "min-h-11 px-[18px] text-sm"
       }`}
     >

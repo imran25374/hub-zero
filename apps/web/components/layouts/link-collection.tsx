@@ -170,12 +170,16 @@ function ListRow({ link }: { link: HubLink }) {
   );
 }
 
-/** Grid view: picture on top, name, two lines of the description, the button. */
+/** Grid view: picture (or a framed tile) on top, name, two lines of the description, the button. */
 function GridCard({ link }: { link: HubLink }) {
   return (
     <article className="flex h-full flex-col">
-      {link.image_url && <LinkPicture link={link} sizes="(min-width: 1024px) 270px, (min-width: 640px) 31vw, 46vw" className="w-full" />}
-      <h3 className={`font-serif text-[1.125rem] leading-snug sm:text-[1.25rem] ${link.image_url ? "mt-3" : ""}`}>{link.title}</h3>
+      {link.image_url ? (
+        <LinkPicture link={link} sizes="(min-width: 1024px) 270px, (min-width: 640px) 31vw, 46vw" className="w-full" />
+      ) : (
+        <LinkTile link={link} />
+      )}
+      <h3 className="mt-3 font-serif text-[1.125rem] leading-snug sm:text-[1.25rem]">{link.title}</h3>
       {link.description && <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-foreground/85">{link.description}</p>}
       <div className="mt-auto pt-3">
         <LinkAction link={link} compact />
@@ -195,6 +199,33 @@ function LinkPicture({ link, sizes, className = "self-start" }: { link: HubLink;
       {isAi && <figcaption className="mt-1.5 text-[0.6875rem] leading-tight text-muted-foreground">AI-generated image</figcaption>}
     </figure>
   );
+}
+
+/**
+ * Stands in for a missing picture in the grid, so a card without one still has its own
+ * frame and never reads as part of the card beside it: the name's first letter and the
+ * site the link goes to.
+ */
+function LinkTile({ link }: { link: HubLink }) {
+  const host = hostOf(link.url);
+  return (
+    <div
+      aria-hidden
+      className="flex aspect-square w-full flex-col items-center justify-center rounded-[3px] border border-border bg-secondary/60 p-4 text-center"
+    >
+      <span className="font-serif text-5xl leading-none text-primary sm:text-6xl">{link.title.trim().charAt(0)}</span>
+      <span className="mt-4 h-px w-10 bg-primary/40" />
+      {host && <span className="mt-3 max-w-full truncate text-[0.6875rem] uppercase tracking-[0.12em] text-muted-foreground">{host}</span>}
+    </div>
+  );
+}
+
+function hostOf(url: string): string | null {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return null;
+  }
 }
 
 function ListIcon() {
