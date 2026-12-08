@@ -7,7 +7,8 @@ import { MagazineGrid } from "@/components/layouts/magazine-grid";
 import { PortfolioMosaic } from "@/components/layouts/portfolio-mosaic";
 import { ProfileBand } from "@/components/profile/profile-record";
 import { BandLead, BandTitle, SkyBand } from "@/components/site-header";
-import { findSection, getHub, isProfilePage, isUnlisted, type Hub, type HubSection } from "@/lib/hub";
+import { StoreBand, StoreLead, StoreTitle } from "@/components/store-band";
+import { findSection, getHub, isProfilePage, isStorefront, isUnlisted, type Hub, type HubSection } from "@/lib/hub";
 
 // Published sections are prerendered. A section published later renders on its
 // first visit. Cache Components needs at least one param at build time, so a
@@ -23,9 +24,21 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">): Promis
   const hub = await getHub();
   const section = findSection(hub, slug);
   if (!section) return {};
+  const description = section.description ?? undefined;
+  if (isStorefront(section)) {
+    // A branded section carries its brand alone: no site name, no portrait.
+    const title = `${section.title} | ${section.brand_name}`;
+    const image = section.icon_image_url ?? section.links.find((link) => link.image_url)?.image_url ?? section.brand_logo_url;
+    return {
+      title: { absolute: title },
+      description,
+      alternates: { canonical: `/${slug}` },
+      openGraph: { title, description, url: `/${slug}`, siteName: section.brand_name, images: image ? [image] : [] },
+      ...(isUnlisted(section) && { robots: { index: false, follow: true } }),
+    };
+  }
   // A section with its own menu label (a profile titled with a full name) reads "Title | Label".
   const title = section.nav_label ? { absolute: `${section.title} | ${section.nav_label}` } : section.title;
-  const description = section.description ?? undefined;
   const image = section.icon_image_url ?? section.links.find((link) => link.image_url)?.image_url ?? hub?.profile_image_url;
   return {
     title,
@@ -42,6 +55,18 @@ export default async function SectionPage({ params }: PageProps<"/[slug]">) {
   const hub = await getHub();
   const section = findSection(hub, slug);
   if (!hub || !section) notFound();
+
+  if (isStorefront(section)) {
+    return (
+      <>
+        <StoreBand section={section}>
+          <StoreTitle>{section.title}</StoreTitle>
+          {section.description && <StoreLead>{section.description}</StoreLead>}
+        </StoreBand>
+        <SectionLayout hub={hub} section={section} />
+      </>
+    );
+  }
 
   const isProfile = isProfilePage(section);
   return (

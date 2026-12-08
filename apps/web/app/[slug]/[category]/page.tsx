@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 
 import { LinkList } from "@/components/layouts/link-list";
 import { BandLead, BandTitle, SkyBand } from "@/components/site-header";
-import { categoriesOf, findSection, getHub, isUnlisted } from "@/lib/hub";
+import { StoreBand, StoreLead, StoreTitle } from "@/components/store-band";
+import { categoriesOf, findSection, getHub, isStorefront, isUnlisted } from "@/lib/hub";
 
 /**
  * One category of a grouped section: /picks/beauty shows only the Beauty group,
@@ -31,15 +32,26 @@ async function load(params: Promise<{ slug: string; category: string }>) {
 export async function generateMetadata({ params }: PageProps<"/[slug]/[category]">): Promise<Metadata> {
   const { hub, section, current, slug, category } = await load(params);
   if (!section || !current) return {};
-  const title = `${current.label} | ${section.title}`;
+  const storefront = isStorefront(section);
+  const title = storefront
+    ? `${current.label} | ${section.title} | ${section.brand_name}`
+    : `${current.label} | ${section.title}`;
   const description = section.description ?? undefined;
-  const image = current.links.find((link) => link.image_url)?.image_url ?? hub?.profile_image_url;
+  // A branded section never falls back to the hub's portrait.
+  const fallback = storefront ? section.brand_logo_url : hub?.profile_image_url;
+  const image = current.links.find((link) => link.image_url)?.image_url ?? fallback;
   const url = `/${slug}/${category}`;
   return {
-    title,
+    title: storefront ? { absolute: title } : title,
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, images: image ? [image] : [] },
+    openGraph: {
+      title,
+      description,
+      url,
+      images: image ? [image] : [],
+      ...(storefront && { siteName: section.brand_name ?? undefined }),
+    },
     ...(isUnlisted(section) && { robots: { index: false, follow: true } }),
   };
 }
@@ -47,6 +59,20 @@ export async function generateMetadata({ params }: PageProps<"/[slug]/[category]
 export default async function CategoryPage({ params }: PageProps<"/[slug]/[category]">) {
   const { hub, section, current } = await load(params);
   if (!hub || !section || !current) notFound();
+
+  if (isStorefront(section)) {
+    return (
+      <>
+        <StoreBand section={section}>
+          <StoreTitle>
+            {section.title}: {current.label}
+          </StoreTitle>
+          {section.description && <StoreLead>{section.description}</StoreLead>}
+        </StoreBand>
+        <LinkList section={section} category={current.slug} />
+      </>
+    );
+  }
 
   return (
     <>

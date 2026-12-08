@@ -127,6 +127,8 @@ export type Database = {
           cta_href: string | null;
           nav_label: string | null;
           show_in_nav: boolean;
+          brand_name: string | null;
+          brand_logo_url: string | null;
           order_index: number;
           layout_id: LayoutArchetype;
           is_published: boolean;
@@ -149,6 +151,8 @@ export type Database = {
           cta_href?: string | null;
           nav_label?: string | null;
           show_in_nav?: boolean;
+          brand_name?: string | null;
+          brand_logo_url?: string | null;
           order_index?: number;
           layout_id: LayoutArchetype;
           is_published?: boolean;
@@ -171,6 +175,8 @@ export type Database = {
           cta_href?: string | null;
           nav_label?: string | null;
           show_in_nav?: boolean;
+          brand_name?: string | null;
+          brand_logo_url?: string | null;
           order_index?: number;
           layout_id?: LayoutArchetype;
           is_published?: boolean;

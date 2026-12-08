@@ -178,6 +178,14 @@ export function formatDuration(seconds: number): string {
 }
 
 /**
+ * Whether a section stands on its own under a brand of its own (Studio Tools on
+ * /picks): its pages carry the brand's band, with no menu back to the rest of the site.
+ */
+export function isStorefront(section: HubSection): section is HubSection & { brand_name: string } {
+  return Boolean(section.brand_name?.trim());
+}
+
+/**
  * Whether a section is a profile page: a record with header lines in the sky
  * band. A writing page also keeps its pieces in profile_entries, but has no header.
  */

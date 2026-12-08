@@ -97,4 +97,24 @@
   .cover-shadow {
     box-shadow: 0 12px 28px rgb(21 25 31 / 0.18);
   }
+
+  /* A branded section (Studio Tools on /picks): deep slate with a teal glow,
+     matching its gift-box logo, in place of the sky. */
+  .store-band {
+    color: #fff;
+    background:
+      radial-gradient(ellipse 70% 90% at 85% 0%, rgb(63 224 208 / 0.22), transparent 65%),
+      linear-gradient(180deg, #0d1418 0%, #10262a 70%, #14353a 100%);
+    border-bottom: 3px solid #3fe0d0;
+  }
+  .store-logo {
+    border-radius: 9999px;
+    box-shadow: 0 0 0 2px rgb(63 224 208 / 0.55), 0 4px 14px rgb(0 0 0 / 0.4);
+    object-fit: cover;
+  }
+  /* On a branded page the footer keeps the Associates statement but drops the
+     personal contact line. */
+  body:has([data-storefront]) [data-site-contact] {
+    display: none;
+  }
 }
