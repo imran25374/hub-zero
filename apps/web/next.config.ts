@@ -28,6 +28,16 @@ const nextConfig: NextConfig = {
         ]
       : [],
   },
+  // The Malik Enterprises tire mockup lives on its own subdomain (a Cloudflare
+  // Worker, not this project). 307, not 308: it moves to the JV's own domain later.
+  // Don't add a section with the slug "tires" while this redirect exists.
+  redirects: async () => [
+    {
+      source: "/tires/:path*",
+      destination: "https://tires.imransyednaqvi.com/:path*",
+      permanent: false,
+    },
+  ],
   turbopack: {
     rules: {
       "*.css": {
