@@ -1,0 +1,48 @@
+import { parseSocial, parseSocials } from "../src/socials.ts";
+import { parseEmbed, embedSrc } from "../src/embeds.ts";
+import assert from "node:assert/strict";
+const ok = (input: string, platform: string, handle: string, url: string) => {
+  const r = parseSocial(input);
+  assert.ok(r.ok, `${input}: ${!r.ok && r.error}`);
+  if (r.ok) { assert.equal(r.entry.platform, platform, input); assert.equal(r.entry.handle, handle, input); assert.equal(r.entry.url, url, input); }
+};
+const bad = (input: string) => { const r = parseSocial(input); assert.ok(!r.ok, `${input} should fail`); return r.ok ? "" : r.error; };
+ok("https://www.instagram.com/aini.salon.studio/", "instagram", "aini.salon.studio", "https://www.instagram.com/aini.salon.studio/");
+ok("instagram.com/studiotools.marketing", "instagram", "studiotools.marketing", "https://www.instagram.com/studiotools.marketing/");
+ok("instagram @books.by.imran", "instagram", "books.by.imran", "https://www.instagram.com/books.by.imran/");
+ok("IG: books.by.imran", "instagram", "books.by.imran", "https://www.instagram.com/books.by.imran/");
+ok("tiktok.com/@somebody", "tiktok", "somebody", "https://www.tiktok.com/@somebody");
+ok("https://www.youtube.com/@ImranNaqvi", "youtube", "ImranNaqvi", "https://www.youtube.com/@ImranNaqvi");
+ok("youtube.com/channel/UC1234567890abcdefghijkl", "youtube", "channel/UC1234567890abcdefghijkl", "https://www.youtube.com/channel/UC1234567890abcdefghijkl");
+ok("https://www.linkedin.com/in/imran-syed-naqvi/", "linkedin", "imran-syed-naqvi", "https://www.linkedin.com/in/imran-syed-naqvi/");
+ok("twitter.com/jack", "x", "jack", "https://x.com/jack");
+ok("x @jack", "x", "jack", "https://x.com/jack");
+ok("whatsapp +92 300 1234567", "whatsapp", "923001234567", "https://wa.me/923001234567");
+ok("https://wa.me/923001234567", "whatsapp", "923001234567", "https://wa.me/923001234567");
+ok("https://www.pinterest.com/imransyednaqvi/", "pinterest", "imransyednaqvi", "https://www.pinterest.com/imransyednaqvi/");
+ok("threads.net/@zuck", "threads", "zuck", "https://www.threads.com/@zuck");
+ok("https://www.facebook.com/profile.php?id=100012345678", "facebook", "100012345678", "https://www.facebook.com/profile.php?id=100012345678");
+ok("ainisalonstudio.com", "website", "ainisalonstudio.com", "https://ainisalonstudio.com");
+ok("http://www.example.org/about/", "website", "example.org", "https://www.example.org/about");
+ok("someone.substack.com", "substack", "someone", "https://someone.substack.com");
+console.log("bare @:", bad("@aini.salon.studio"));
+console.log("post not profile:", bad("https://www.instagram.com/p/DgOINtwBr5H/"));
+console.log("bad handle:", bad("tiktok @a"));
+console.log("garbage:", bad("hello"));
+const many = parseSocials("instagram @a.b\n\nhttps://www.instagram.com/a.b/\n@oops\nyoutube.com/@chan");
+assert.equal(many.entries.length, 2); assert.equal(many.errors.length, 1);
+// embeds
+const e = (s: string) => parseEmbed(s);
+assert.deepEqual(e("https://www.instagram.com/reel/DgOINtwBr5H/?igsh=abc"), { provider: "instagram", id: "DgOINtwBr5H", url: "https://www.instagram.com/reel/DgOINtwBr5H/", title: "Instagram reel" });
+assert.equal(e("https://www.instagram.com/p/DX4lJhsiEY1/")?.title, "Instagram post");
+assert.equal(e("https://youtu.be/dQw4w9WgXcQ?si=x")?.id, "dQw4w9WgXcQ");
+assert.equal(e("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10")?.id, "dQw4w9WgXcQ");
+assert.equal(e("youtube.com/shorts/dQw4w9WgXcQ")?.url, "https://www.youtube.com/shorts/dQw4w9WgXcQ");
+assert.equal(e("https://www.tiktok.com/@user.name/video/7312345678901234567")?.id, "7312345678901234567");
+assert.equal(e("https://vm.tiktok.com/ZMabc/"), null);
+assert.equal(e("https://vimeo.com/76979871")?.id, "76979871");
+assert.equal(e("https://open.spotify.com/intl-de/track/4uLU6hMCjMI75M1A2tKUQC?si=1")?.id, "track:4uLU6hMCjMI75M1A2tKUQC");
+assert.equal(e("https://www.instagram.com/aini.salon.studio/"), null);
+assert.equal(e("https://example.com/video"), null);
+assert.equal(embedSrc("spotify", "track:4uLU6hMCjMI75M1A2tKUQC"), "https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC");
+console.log("ALL PARSER TESTS PASSED");

@@ -56,6 +56,24 @@ Production values go in the Vercel project settings. Never commit real keys.
 - `SUPABASE_SECRET_KEY`: server only. It bypasses row-level security. Used by the `/go` redirect to record clicks.
 - `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN`, `NEXT_PUBLIC_POSTHOG_HOST`: safe in the browser.
 
+## The LinkHub Product (Stage 4)
+
+People's own hubs live beside Hub Zero in the same app, under `app/(product)`:
+
+| Address | What it is |
+| --- | --- |
+| `/u/<username>` and `/u/<username>/<section>` | A person's hub: hero card, socials, posts, section tiles |
+| `/sign-in`, `/start`, `/edit` | Sign in, claim a name, the one-screen editor |
+
+- None of these exist on a hub's own domain: `proxy.ts` answers 404 for them on imransyednaqvi.com.
+  `/u/imran` redirects to imransyednaqvi.com in production. Domains are listed in `HUB_DOMAINS`
+  (default `imransyednaqvi.com=imran`; see `apps/web/lib/hub-domains.ts`).
+- Hub Zero's footer (the Associates statement) is left off product pages by
+  `components/hub-zero-only.tsx`; product hubs carry a "Made with" badge instead.
+- Don't give a Hub Zero section the slug `u`, `sign-in`, `start` or `edit`.
+- Socials and posts are read from what people paste (`packages/lib/src/socials.ts`, `embeds.ts`);
+  nothing is fetched from a profile. Tests: `node --experimental-strip-types packages/lib/test/parsers.test.ts` (Node 22.6+).
+
 ## Database
 
 The schema lives in `supabase/migrations/`, one timestamped SQL file per change.
@@ -80,7 +98,11 @@ profile entries is a profile page: headline from `description`, summary from `bo
 in a fixed order. Entry bodies are plain text: blank lines for paragraphs, `- ` for bullets, `### ` for sub-headings.
 `sections.nav_label` is the menu name when the title is long; `profile_entries.group_label` puts entries of one kind under small headings.
 
-Content is written with the secret key (dashboard now, admin page in Stage 3).
+Hub Zero's content is written with the secret key (dashboard). From schema v12, a signed-in
+owner or editor (`hub_members`) can also change their own hub through the public API: row-level
+security limits them to their hub, column grants keep them off `username` and `click_count`, and
+`claim_hub()` is the only way to create a hub. Access tests: `supabase/tests/` (run on a local
+Postgres, never on the real project).
 Content loads live in `supabase/content/`; they are one-off data scripts, not migrations.
 Images are in the public Storage bucket `hub-media`; the originals stay out of git in `/content/`.
 Public PDFs (a CV, a thesis) go in the bucket `hub-documents` (PDF only, 25 MB).

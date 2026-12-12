@@ -1,7 +1,7 @@
 /**
  * Types for the Supabase schema in supabase/migrations.
  *
- * Hand-written to match supabase/migrations (schema v1 to v7). Once the Supabase CLI
+ * Hand-written to match supabase/migrations (schema v1 to v12). Once the Supabase CLI
  * is linked, regenerate with:
  *   pnpm dlx supabase gen types typescript --project-id <project-ref> > packages/lib/src/supabase/database.types.ts
  */
@@ -21,8 +21,27 @@ export type DisclosureLine = "#ad" | "(paid link)";
 
 export type Device = "mobile" | "tablet" | "desktop" | "other";
 
-/** One entry in hubs.social_links. URLs must be https (constraint hubs_social_links_shape). */
-export type SocialLink = { label: string; url: string };
+/**
+ * One entry in hubs.social_links. URLs must be https (constraint hubs_social_links_shape).
+ * platform and handle are set when the entry came through the socials parser
+ * (@workspace/lib/socials); Hub Zero's older entries carry only label and url.
+ */
+export type SocialLink = { label: string; url: string; platform?: string; handle?: string };
+
+/** Providers allowed in links.embed_provider (a public post shown on the page). */
+export const EMBED_PROVIDERS = [
+  "instagram",
+  "youtube",
+  "tiktok",
+  "vimeo",
+  "spotify",
+  "facebook",
+  "threads",
+  "pinterest",
+  "soundcloud",
+  "x",
+] as const;
+export type EmbedProvider = (typeof EMBED_PROVIDERS)[number];
 
 /** Embedded form providers allowed in sections.form_provider. */
 export type FormProvider = "kit";
@@ -57,7 +76,7 @@ export type SocialPostStatus = "draft" | "approved" | "publishing" | "published"
 export type IntegrationProvider = "instagram";
 
 /** Roles in hub_members. Only owners until Stage 4. */
-export type HubMemberRole = "owner";
+export type HubMemberRole = "owner" | "editor";
 
 /** How profile entry dates are shown: 2024, Dec 2024 or 3 Dec 2024. */
 export type DatePrecision = "year" | "month" | "day";
@@ -204,6 +223,8 @@ export type Database = {
           anchor: string | null;
           parent_id: string | null;
           cta_label: string | null;
+          embed_provider: EmbedProvider | null;
+          embed_id: string | null;
           description: string | null;
           tags: string[];
           is_affiliate: boolean;
@@ -225,6 +246,8 @@ export type Database = {
           anchor?: string | null;
           parent_id?: string | null;
           cta_label?: string | null;
+          embed_provider?: EmbedProvider | null;
+          embed_id?: string | null;
           description?: string | null;
           tags?: string[];
           is_affiliate?: boolean;
@@ -246,6 +269,8 @@ export type Database = {
           anchor?: string | null;
           parent_id?: string | null;
           cta_label?: string | null;
+          embed_provider?: EmbedProvider | null;
+          embed_id?: string | null;
           description?: string | null;
           tags?: string[];
           is_affiliate?: boolean;
@@ -561,6 +586,14 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      /**
+       * Signed-in users. Creates an unpublished hub owned by the caller and returns its id.
+       * Errors carry a message fit to show as it is (name format, reserved, taken, one hub per account).
+       */
+      claim_hub: {
+        Args: { p_username: string; p_display_name: string };
+        Returns: string;
+      };
       /** Server only (secret key). Records a click if the link is public and the visitor is under the rate limit. */
       record_click: {
         Args: {

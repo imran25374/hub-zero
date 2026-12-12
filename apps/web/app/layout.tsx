@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 
+import { HubZeroOnly } from "@/components/hub-zero-only";
 import { SiteFooter } from "@/components/site-footer";
 import { SITE_URL } from "@/lib/site";
 
@@ -29,7 +31,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         <div className="flex flex-1 flex-col">{children}</div>
-        <SiteFooter />
+        {/* Pages whose address is only known at request time stream the footer in. */}
+        <Suspense fallback={null}>
+          <HubZeroOnly>
+            <SiteFooter />
+          </HubZeroOnly>
+        </Suspense>
       </body>
     </html>
   );

@@ -12,3 +12,5 @@
 - Pages read content through `getHub()` in `apps/web/lib/hub.ts` (cached about a minute). Layouts are chosen by `sections.layout_id`.
 - The footer's Associates statement is fixed in code on purpose; don't move it into the database.
 - Outbound links go through `/go/<id>`; never link affiliate URLs directly.
+- The LinkHub product lives in `apps/web/app/(product)` (see README "The LinkHub Product"). Product pages must never show Hub Zero's footer or Amazon links of Imran's; they're off imransyednaqvi.com by design (`proxy.ts`).
+- Access tests for the database: `supabase/tests/` on a local Postgres. Add tests with every policy change.

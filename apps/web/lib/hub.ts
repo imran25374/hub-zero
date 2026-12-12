@@ -32,16 +32,38 @@ const byOrder = (a: { order_index: number }, b: { order_index: number }) =>
  * without credentials still succeeds and pages show a notice instead.
  */
 export async function getHub(): Promise<Hub | null> {
+  return getHubByUsername(HUB_USERNAME);
+}
+
+/** The cache tag of one hub's public content; the editor expires it on save. */
+export function hubTag(username: string): string {
+  return `hub:${username}`;
+}
+
+/** The username rule of the database (constraint hubs_username_format). */
+const USERNAME = /^[a-z0-9](?:[a-z0-9_-]{0,28}[a-z0-9])?$/;
+
+/**
+ * Any published hub by its username (Hub Zero is "imran"), shaped and cached
+ * like getHub(). Tagged "hub" (every hub) and hub:<username> (this one).
+ * An address that can't be a username is answered at once, without a query
+ * or a cache entry.
+ */
+export async function getHubByUsername(username: string): Promise<Hub | null> {
+  return USERNAME.test(username) ? loadHub(username) : null;
+}
+
+async function loadHub(username: string): Promise<Hub | null> {
   "use cache";
   cacheLife("minutes");
-  cacheTag("hub");
+  cacheTag("hub", hubTag(username));
 
   try {
     const supabase = createPublicClient();
     const { data, error } = await supabase
       .from("hubs")
       .select("*, sections(*, links(*), profile_entries(*))")
-      .eq("username", HUB_USERNAME)
+      .eq("username", username)
       .maybeSingle();
 
     if (error) {
@@ -50,24 +72,33 @@ export async function getHub(): Promise<Hub | null> {
     }
     if (!data) return null;
 
-    return {
-      ...data,
-      sections: [...data.sections]
-        .sort(byOrder)
-        .map((section) => {
-          const links = [...section.links].sort(byOrder);
-          return {
-            ...section,
-            links: links.filter((link) => !link.parent_id),
-            options: links.filter((link) => link.parent_id),
-            profile_entries: [...section.profile_entries].sort(byOrder),
-          };
-        }),
-    };
+    return shapeHub(data);
   } catch (error) {
     console.error("getHub:", error instanceof Error ? error.message : error);
     return null;
   }
+}
+
+type HubRow = Tables<"hubs"> & {
+  sections: (Tables<"sections"> & { links: HubLink[]; profile_entries: ProfileEntry[] })[];
+};
+
+/** Orders sections, links and entries, and splits links into items and options. */
+export function shapeHub(data: HubRow): Hub {
+  return {
+    ...data,
+    sections: [...data.sections]
+      .sort(byOrder)
+      .map((section) => {
+        const links = [...section.links].sort(byOrder);
+        return {
+          ...section,
+          links: links.filter((link) => !link.parent_id),
+          options: links.filter((link) => link.parent_id),
+          profile_entries: [...section.profile_entries].sort(byOrder),
+        };
+      }),
+  };
 }
 
 export function findSection(hub: Hub | null, slug: string): HubSection | undefined {
