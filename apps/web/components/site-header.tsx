@@ -62,11 +62,11 @@ export function SkyBand({
               <Image
                 src={hub.profile_image_url}
                 alt={`Portrait of ${hub.display_name}`}
-                width={1000}
-                height={1115}
+                width={900}
+                height={1000}
                 priority
-                sizes="(min-width: 768px) 220px, 140px"
-                className="portrait-ring size-[140px] md:size-[220px]"
+                sizes="(min-width: 768px) 210px, 128px"
+                className="portrait-frame h-[160px] w-[128px] md:h-[262px] md:w-[210px]"
               />
             </div>
           )}
