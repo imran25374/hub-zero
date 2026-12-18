@@ -19,6 +19,15 @@ type Client = NonNullable<ReturnType<typeof createSecretClient>>;
 const MAX_ATTEMPTS = 6;
 const BATCH = 5;
 const DAY = 24 * 60 * 60 * 1000;
+/**
+ * A carousel with a video waits for Instagram to process each video slide before the
+ * carousel itself can be made. While it waits, `container_id` holds the slides' container
+ * ids behind this prefix instead of a carousel id.
+ */
+const CHILDREN = "children:";
+/** How long one pass waits for video slides before leaving them to the next pass. */
+const CHILD_WAIT_MS = 20_000;
+const CHILD_POLL_MS = 5_000;
 
 export type PublishReport = {
   ran: boolean;
@@ -118,6 +127,29 @@ async function advance(db: Client, post: Post, credentials: Credentials, now: Da
         .eq("id", post.id);
     }
 
+    if (containerId.startsWith(CHILDREN)) {
+      // A carousel with video: make the carousel only once every slide is FINISHED
+      // (making it earlier fails with "An unexpected error has occurred", as the
+      // 17 Dec Winter Wear carousel did six times).
+      const children = containerId.slice(CHILDREN.length).split(",");
+      const slides = await waitForChildren(children, token);
+      if (slides.state === "processing") return "processing slides";
+      if (slides.state === "failed") {
+        await db
+          .from("social_posts")
+          .update({ container_id: null, attempts: post.attempts + 1, error: `Slide ${slides.detail}` })
+          .eq("id", post.id);
+        return `slide failed: ${slides.detail}`;
+      }
+      containerId = await createContainer(
+        accountId,
+        token,
+        { kind: "carousel", children, caption: post.caption },
+        { aiGenerated: post.is_ai_generated },
+      );
+      await db.from("social_posts").update({ container_id: containerId }).eq("id", post.id);
+    }
+
     const { status, detail } = await containerStatus(containerId, token);
     if (status === "IN_PROGRESS") return "processing";
     if (status === "ERROR" || status === "EXPIRED") {
@@ -184,8 +216,27 @@ async function createContainers(accountId: string, token: string, post: Post): P
           ),
         );
       }
+      // Video slides need processing first: hand back the slides, and the carousel is made
+      // once they are ready (see advance). Picture-only carousels are made at once.
+      if (post.media_urls.some(isVideo)) return CHILDREN + children.join(",");
       return createContainer(accountId, token, { kind: "carousel", children, caption: post.caption }, options);
     }
+  }
+}
+
+/** Waits a short while for every slide container to finish processing. */
+async function waitForChildren(
+  children: string[],
+  token: string,
+): Promise<{ state: "ready" | "processing" } | { state: "failed"; detail: string }> {
+  const deadline = Date.now() + CHILD_WAIT_MS;
+  for (;;) {
+    const statuses = await Promise.all(children.map((id) => containerStatus(id, token)));
+    const bad = statuses.findIndex((s) => s.status === "ERROR" || s.status === "EXPIRED");
+    if (bad >= 0) return { state: "failed", detail: `${bad + 1} ${statuses[bad].status}: ${statuses[bad].detail}` };
+    if (statuses.every((s) => s.status === "FINISHED")) return { state: "ready" };
+    if (Date.now() + CHILD_POLL_MS > deadline) return { state: "processing" };
+    await new Promise((resolve) => setTimeout(resolve, CHILD_POLL_MS));
   }
 }
 
